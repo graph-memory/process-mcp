@@ -22,6 +22,7 @@ import { waitReadySchema, waitReadyHandler } from "./tools/wait_ready.js";
 import { portWhoSchema, portWhoHandler } from "./tools/port_who.js";
 import { execSchema, execHandler } from "./tools/exec.js";
 import { signalSchema, signalHandler } from "./tools/signal.js";
+import { stdinSchema, stdinHandler } from "./tools/stdin.js";
 import type { ToolResult } from "./tools/common.js";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -174,6 +175,15 @@ function buildServer(): McpServer {
       "is expected to survive. To stop a process, use proc_stop.",
     inputSchema: signalSchema,
   }, withLog("proc_signal", signalHandler));
+
+  server.registerTool("proc_stdin", {
+    description:
+      "Write data to a running process's stdin. The process must have been started with " +
+      "stdin='pipe'. Useful for feeding commands to a REPL, answering an interactive prompt " +
+      "('y\\n'), or piping data into a tool that reads stdin (ffmpeg, jq). Pass end=true to " +
+      "close stdin (EOF) — after that you cannot write again without restarting the process.",
+    inputSchema: stdinSchema,
+  }, withLog("proc_stdin", stdinHandler));
 
   return server;
 }

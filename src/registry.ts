@@ -31,6 +31,7 @@ export type ProcEntry = {
   port?: number;
   idleTtlMs?: number;
   preferLocal?: boolean;
+  stdinMode: "ignore" | "pipe";
 
   status: ProcStatus;
   pid?: number;
@@ -66,6 +67,7 @@ export type StartOptions = {
   idleTtlMs?: number;
   ifRunning?: "error" | "reuse" | "restart";
   preferLocal?: boolean;
+  stdin?: "ignore" | "pipe";
 };
 
 /**
@@ -132,6 +134,7 @@ async function startLocked(opts: StartOptions): Promise<ProcEntry> {
   };
 
   const ring = new LogRing(config.logLines);
+  const stdinMode: "ignore" | "pipe" = opts.stdin ?? "ignore";
   const entry: ProcEntry = {
     name: opts.name,
     cmd: opts.cmd,
@@ -140,6 +143,7 @@ async function startLocked(opts: StartOptions): Promise<ProcEntry> {
     port: opts.port,
     idleTtlMs: opts.idleTtlMs,
     preferLocal: opts.preferLocal,
+    stdinMode,
     status: "running",
     startedAt: Date.now(),
     lastOutputAt: Date.now(),
@@ -157,7 +161,7 @@ async function startLocked(opts: StartOptions): Promise<ProcEntry> {
     // Windows: plain spawn; tree-kill is handled by `taskkill /T`.
     detached: DETACHED_ON_SPAWN,
     buffer: false,
-    stdin: "ignore",
+    stdin: stdinMode,
     stdout: "pipe",
     stderr: "pipe",
     reject: false,
@@ -288,6 +292,7 @@ export function restart(name: string, timeoutMs = 5000): Promise<ProcEntry> {
       port: existing.port,
       idleTtlMs: existing.idleTtlMs,
       preferLocal: existing.preferLocal,
+      stdin: existing.stdinMode,
       ifRunning: "restart",
     });
   });

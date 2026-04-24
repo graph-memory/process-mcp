@@ -40,6 +40,12 @@ export const startSchema = {
       "Behavior when a process with this name is already running. " +
       "'error' (default) fails. 'reuse' returns the existing entry. 'restart' kills and respawns.",
     ),
+  stdin: z.enum(["ignore", "pipe"]).default("ignore")
+    .describe(
+      "stdin disposition. 'ignore' (default): stdin is closed at spawn. " +
+      "'pipe': stdin is left open so you can feed data later with proc_stdin. " +
+      "Use for REPLs, interactive prompts, or tools that read from stdin.",
+    ),
 };
 
 export async function startHandler(args: {
@@ -51,6 +57,7 @@ export async function startHandler(args: {
   idle_ttl_ms?: number;
   if_running?: "error" | "reuse" | "restart";
   prefer_local?: boolean;
+  stdin?: "ignore" | "pipe";
 }) {
   const before = get(args.name);
   const entry = await start({
@@ -62,6 +69,7 @@ export async function startHandler(args: {
     idleTtlMs: args.idle_ttl_ms,
     ifRunning: args.if_running,
     preferLocal: args.prefer_local,
+    stdin: args.stdin,
   });
 
   const header = entry.status === "exited"

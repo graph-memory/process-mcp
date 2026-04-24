@@ -142,7 +142,7 @@ proc_port_who { port: 3000 }
 
 ## Features
 
-- **10 tools** covering the full supervisor lifecycle, see [Tools reference](#tools-reference).
+- **11 tools** covering the full supervisor lifecycle, see [Tools reference](#tools-reference).
 - **Survives Claude Code restarts.** process-mcp runs in its own OS process.
   Restart Claude Code at will — your api/workers keep running, the registry stays.
 - **Crash-recovery reaper.** Each spawn is recorded to a state file in
@@ -174,6 +174,9 @@ proc_port_who { port: 3000 }
 - **`proc_exec` for one-shots.** Bounded output, stdin input, tree-kill timeout.
 - **`proc_signal` for SIGHUP/SIGUSR1/etc.** Deliver a signal without treating
   it as a stop — registry status stays `running`. Works on the whole tree by default.
+- **`proc_stdin` for interactive processes.** Start with `stdin: "pipe"` and
+  feed arbitrary data (REPL commands, prompt answers, pipe input) with
+  optional EOF close.
 - **Port ownership.** `proc_port_who` maps a TCP port to a PID (via `lsof` or
   `netstat`/`tasklist`) and correlates with our registry.
 - **Idle TTL per process.** Opt-in `idle_ttl_ms` — kills a process after N ms
@@ -375,6 +378,34 @@ Typical uses:
 
 For stopping, use `proc_stop` — this tool doesn't wait for exit and doesn't
 change the registry status.
+
+### `proc_stdin`
+
+Write data to a running process's stdin. The process must have been started
+with `stdin: "pipe"`.
+
+**Schema:**
+- `name: string` — required.
+- `data: string (≤ 1 MB)` — bytes to write (UTF-8). Empty string + `end=true`
+  just closes stdin without data.
+- `end: boolean` (default `false`) — close stdin (EOF) after writing. The
+  process usually detects EOF and finishes; further writes error out.
+- `append_newline: boolean` (default `false`) — convenience for line-oriented
+  protocols (`"ls\n"` instead of `"ls"` + separate newline character).
+
+**Errors:**
+- "not running" — the process has already exited.
+- "stdin=ignore" — started without `stdin: "pipe"`; restart to enable.
+- "already closed" — you already sent `end=true`.
+
+Example — drive a Node REPL:
+
+```
+proc_start { name: "repl", cmd: ["node"], stdin: "pipe" }
+proc_stdin { name: "repl", data: "2+2", append_newline: true }
+proc_logs  { name: "repl", tail: 1 }     # see "4" in output
+proc_stdin { name: "repl", data: "", end: true }   # goodbye
+```
 
 ---
 
@@ -750,6 +781,7 @@ src/
     list.ts             proc_list (fixed-width table)
     remove.ts           proc_remove
     signal.ts           proc_signal (send arbitrary signal without stopping)
+    stdin.ts            proc_stdin (write to stdin of processes started with stdin: "pipe")
     logs.ts             proc_logs (filters, 4 formats, pretty-renderer)
     wait_ready.ts       proc_wait_ready (URL + pattern, death-fast-fail)
     port_who.ts         proc_port_who (lsof / netstat+tasklist)
