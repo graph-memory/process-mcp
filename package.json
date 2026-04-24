@@ -1,6 +1,6 @@
 {
   "name": "@graphmemory/process-mcp",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "MCP server that supervises long-running dev processes — start, stop, restart, list, tail logs (JSON-aware), wait for readiness, run one-shot commands. HTTP transport, lives in its own process so state survives Claude Code restarts.",
   "type": "module",
   "bin": {

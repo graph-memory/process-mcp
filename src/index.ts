@@ -94,7 +94,7 @@ function withLog<A extends Record<string, unknown>>(
 }
 
 function buildServer(): McpServer {
-  const server = new McpServer({ name: "process-mcp", version: "0.1.0" });
+  const server = new McpServer({ name: "process-mcp", version: "0.2.0" });
 
   server.registerTool("proc_start", {
     description:

@@ -1,6 +1,6 @@
 import { Command } from "commander";
 
-const pkg = { name: "process-mcp", version: "0.1.0" };
+const pkg = { name: "process-mcp", version: "0.2.0" };
 
 const program = new Command()
   .name(pkg.name)
